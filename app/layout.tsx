@@ -1,56 +1,58 @@
 import type { Metadata } from "next";
-import { Roboto, Merriweather, Inter, Playfair_Display, Shrikhand } from "next/font/google";
+import { Fraunces, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const roboto = Roboto({
-  weight: ["300", "400", "500", "700"],
+const fraunces = Fraunces({
   subsets: ["latin"],
-  variable: "--font-roboto",
+  display: "swap",
+  style: ["normal", "italic"],
+  variable: "--font-fraunces",
 });
 
-const merriweather = Merriweather({
-  weight: ["300", "400", "700", "900"],
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-merriweather",
+  display: "swap",
+  variable: "--font-jakarta",
 });
 
-const inter = Inter({
+const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-inter",
+  display: "swap",
+  variable: "--font-jetbrains",
 });
 
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
-});
+const title = "Jerod Hollen — Solutions Engineer & Forward Deployed Engineer";
+const description =
+  "Solutions engineer and forward deployed engineer. Four years at Cloud Security Alliance turning ambiguous problems into integrations, self-serve tools, and production code. Open to remote US and San Diego.";
 
-const shrikhand = Shrikhand({
-  weight: ["400"],
-  subsets: ["latin"],
-  variable: "--font-display",
-});
-
-// Import Next.js Metadata type for SEO and page info
 export const metadata: Metadata = {
-  title: "Jerod Hollen — Full-Stack Engineer",
-  description:
-    "Portfolio of Jerod Hollen, full-stack engineer (React, Next.js, TypeScript, Ruby on Rails). Automation, edtech, and creative systems — open to frontend, solutions, and AI engineering roles.",
+  metadataBase: new URL("https://jerodhollen.com"),
+  title,
+  description,
   keywords: [
     "Jerod Hollen",
-    "Full-Stack Engineer",
-    "React",
+    "Solutions Engineer",
+    "Forward Deployed Engineer",
+    "Cloud Security Alliance",
+    "Ruby on Rails",
     "Next.js",
     "TypeScript",
-    "Ruby on Rails",
-    "Portfolio",
+    "San Diego",
   ],
-  authors: [{ name: "Jerod Hollen" }],
+  authors: [{ name: "Jerod Hollen", url: "https://jerodhollen.com" }],
+  alternates: { canonical: "https://jerodhollen.com" },
   openGraph: {
-    title: "Jerod Hollen — Full-Stack Engineer",
-    description:
-      "Full-stack engineer specializing in React, Next.js, TypeScript, and Ruby on Rails. I turn manual bottlenecks into automated systems.",
+    title,
+    description,
     type: "website",
-    url: "https://www.jerodhollen.com",
+    url: "https://jerodhollen.com",
+    siteName: "Jerod Hollen",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary",
+    title,
+    description,
   },
 };
 
@@ -58,28 +60,33 @@ const personJsonLd = {
   "@context": "https://schema.org",
   "@type": "Person",
   name: "Jerod Hollen",
-  jobTitle: "Full-Stack Engineer",
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Bellingham",
-    addressRegion: "WA",
+  jobTitle: "Solutions Engineer & Forward Deployed Engineer",
+  email: "jerod.a.hollen@gmail.com",
+  telephone: "+1-360-477-1854",
+  url: "https://jerodhollen.com",
+  alumniOf: {
+    "@type": "CollegeOrUniversity",
+    name: "Western Washington University",
   },
-  url: "https://www.jerodhollen.com",
   sameAs: [
-    "https://www.linkedin.com/in/jerod-hollen",
+    "https://www.linkedin.com/in/jerod-hollen/",
     "https://github.com/jhollen",
+    "https://halfdollarhollen.com",
   ],
   knowsAbout: [
+    "Solutions Engineering",
+    "Forward Deployed Engineering",
+    "Ruby on Rails",
     "React",
     "Next.js",
     "TypeScript",
-    "Ruby on Rails",
-    "Automation",
+    "PostgreSQL",
     "Playwright",
+    "Auth0",
+    "OIDC",
   ],
 };
 
-// Runs before first paint: applies the saved theme (or OS preference) with no flash.
 const themeInitScript = `(function(){try{var t=localStorage.getItem('jh-theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}})()`;
 
 export default function RootLayout({
@@ -88,7 +95,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${roboto.variable} ${merriweather.variable} ${inter.variable} ${playfair.variable} ${shrikhand.variable}`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${fraunces.variable} ${jakarta.variable} ${jetbrains.variable}`}
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script
@@ -96,7 +107,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
         />
       </head>
-      <body className="bg-surface-base m-0 p-0 text-ink antialiased">
+      <body className="m-0 bg-paper p-0 font-sans text-ink antialiased">
         {children}
       </body>
     </html>

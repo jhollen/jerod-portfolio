@@ -1,3 +1,4 @@
+// Unused by the Tailwind v4 setup. Color and type tokens live in app/globals.css.
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
