@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Project } from "./constants";
+import { EMAIL, type Project } from "./constants";
+import { ProjectSchematic } from "./schematics";
 
 const THEME_KEY = "jh-theme";
 
-/* ---------------- Theme toggle ---------------- */
 export function ThemeToggle() {
   const [dark, setDark] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -32,12 +32,12 @@ export function ThemeToggle() {
     try {
       localStorage.setItem(THEME_KEY, next ? "dark" : "light");
     } catch {
-      /* storage unavailable — theme just won't persist */
+      /* storage unavailable — the choice just will not persist */
     }
   };
 
   if (!mounted) {
-    return <span className="w-9 h-9" aria-hidden="true" />;
+    return <span className="h-9 w-9" aria-hidden="true" />;
   }
 
   return (
@@ -45,23 +45,38 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-      className="w-9 h-9 inline-flex items-center justify-center rounded-full border-2 border-border-strong text-ink hover:bg-surface-muted transition-colors text-base shrink-0"
+      className="inline-flex h-9 w-9 items-center justify-center border border-hairline text-ink transition-colors hover:bg-sand"
     >
-      <span aria-hidden="true">{dark ? "\u2600" : "\u263E"}</span>
+      {dark ? (
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true" fill="none">
+          <circle cx="8" cy="8" r="2.4" stroke="currentColor" strokeWidth="1" />
+          <path
+            d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M12.8 3.2l-1.1 1.1M4.3 11.7l-1.1 1.1"
+            stroke="currentColor"
+            strokeWidth="1"
+          />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true" fill="none">
+          <path
+            d="M13.2 9.4A5.2 5.2 0 0 1 6.6 2.8 5.4 5.4 0 1 0 13.2 9.4Z"
+            stroke="currentColor"
+            strokeWidth="1"
+          />
+        </svg>
+      )}
     </button>
   );
 }
 
-/* ---------------- Copy email ---------------- */
 export function CopyEmail() {
   const [copied, setCopied] = useState(false);
-  const email = "jerod.a.hollen@gmail.com";
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(email);
+      await navigator.clipboard.writeText(EMAIL);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      window.setTimeout(() => setCopied(false), 2000);
     } catch {
       /* clipboard unavailable */
     }
@@ -71,269 +86,174 @@ export function CopyEmail() {
     <button
       type="button"
       onClick={copy}
-      className="inline-flex items-center gap-1.5 font-bold text-sm px-5 py-2.5 rounded-full border-2 border-border-strong text-ink hover:bg-surface-muted transition-colors"
+      className="border border-hairline px-4 py-2 text-sm text-ink transition-colors hover:bg-sand"
     >
-      {copied ? "Copied!" : "Copy email"}
+      {copied ? "Copied" : "Copy email"}
     </button>
   );
 }
 
-/* ---------------- Scroll reveal ---------------- */
 export function Reveal({
   children,
-  delay = 0,
   className = "",
 }: {
   children: React.ReactNode;
   delay?: number;
   className?: string;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  return <div className={className}>{children}</div>;
+}
+
+function Beats({ beats }: { beats: Project["beats"] }) {
+  return (
+    <ol>
+      {beats.map((beat) => (
+        <li key={beat.kicker} className="border-t border-hairline py-4 first:border-t-0">
+          <p className="font-mono text-[11px] tracking-[0.16em] text-sage uppercase">
+            {beat.kicker}
+          </p>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">{beat.body}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function StackList({ stack }: { stack: string[] }) {
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
+      {stack.map((item) => (
+        <li key={item} className="font-mono text-[11px] tracking-wide text-muted">
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ProjectModal({
+  project,
+  onClose,
+}: {
+  project: Project;
+  onClose: () => void;
+}) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setVisible(true);
-      return;
-    }
-    const obs = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setVisible(true);
-            obs.disconnect();
-          }
-        });
-      },
-      { threshold: 0.12 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    closeButtonRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onCloseRef.current();
+    };
+    document.addEventListener("keydown", onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+      previouslyFocused?.focus?.();
+    };
   }, []);
 
   return (
     <div
-      ref={ref}
-      className={`reveal ${visible ? "reveal-visible" : ""} ${className}`}
-      style={{ transitionDelay: `${delay}ms` }}
-    >
-      {children}
-    </div>
-  );
-}
-
-/* ---------------- Hero word rotator ---------------- */
-export function WordRotator({
-  words,
-  interval = 2600,
-}: {
-  words: string[];
-  interval?: number;
-}) {
-  const [index, setIndex] = useState(0);
-  const [fading, setFading] = useState(false);
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      setFading(true);
-      setTimeout(() => {
-        setIndex((i) => (i + 1) % words.length);
-        setFading(false);
-      }, 350);
-    }, interval);
-    return () => clearInterval(id);
-  }, [interval, words.length]);
-
-  return (
-    <span className={`word-rotator ${fading ? "word-rotator-fade" : ""}`}>
-      {words[index]}
-    </span>
-  );
-}
-
-/* ---------------- Case-study modal ---------------- */
-function ProjectModal({
-  project,
-  metric,
-  onClose,
-}: {
-  project: Project;
-  metric?: string;
-  onClose: () => void;
-}) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
-
-  return (
-    <div
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-6"
+      className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
-      aria-label={`${project.title} case study`}
+      aria-labelledby="case-study-title"
     >
       <div
-        className="modal-backdrop absolute inset-0 bg-ink/60 backdrop-blur-sm"
+        className="modal-backdrop absolute inset-0 bg-ink/50"
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="modal-panel relative w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto bg-card border-2 border-border-strong rounded-t-3xl sm:rounded-3xl p-6 md:p-8">
+      <div className="modal-panel relative max-h-[92vh] w-full overflow-y-auto border border-hairline bg-paper p-6 sm:max-w-3xl md:p-10">
         <button
+          ref={closeButtonRef}
           type="button"
           onClick={onClose}
-          autoFocus
-          aria-label="Close case study"
-          className="absolute top-4 right-4 w-9 h-9 inline-flex items-center justify-center rounded-full border-2 border-border-strong text-ink hover:bg-surface-muted transition-colors"
+          aria-label="Close"
+          className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center border border-hairline text-ink transition-colors hover:bg-sand"
         >
-          <span aria-hidden="true">\u2715</span>
+          <span aria-hidden="true" className="text-[15px] leading-none">
+            ✕
+          </span>
         </button>
 
-        <p className="font-mono text-[10px] tracking-[0.2em] text-sea font-bold mb-2 pr-10">
-          {project.category}
+        <p className="pr-12 font-mono text-[11px] tracking-[0.16em] text-sage uppercase">
+          {project.index} · {project.category}
         </p>
-        <h3 className="font-display text-2xl md:text-3xl text-ink mb-3 pr-10">
+        <h3
+          id="case-study-title"
+          className="mt-2 pr-12 font-display text-3xl leading-tight text-ink md:text-4xl"
+        >
           {project.title}
         </h3>
-        {metric && (
-          <span className="inline-block font-mono text-[11px] font-bold bg-ink text-surface-base px-3 py-1.5 rounded-full mb-5 badge-retro">
-            {metric}
-          </span>
-        )}
+        <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-ink-soft">
+          {project.summary}
+        </p>
 
-        <p className="text-text leading-relaxed mb-6">{project.overview}</p>
-
-        <div className="space-y-4 text-[15px] text-text leading-relaxed mb-6">
-          <p>
-            <strong className="text-ink">The problem: </strong>
-            {project.breach}
-          </p>
-          <p>
-            <strong className="text-ink">The build: </strong>
-            {project.deploy}
-          </p>
-          <p>
-            <strong className="text-ink">The result: </strong>
-            {project.result}
-          </p>
+        <div className="mt-6">
+          <ProjectSchematic id={project.id} surface="sand" />
         </div>
 
-        <div className="flex flex-wrap gap-1.5 mb-6">
-          {project.stack.map((s) => (
-            <span
-              key={s}
-              className="text-[11px] font-bold text-text-subtle bg-surface-muted border border-border-subtle px-2.5 py-1 rounded-full"
-            >
-              {s}
-            </span>
-          ))}
+        <div className="mt-6">
+          <Beats beats={project.beats} />
         </div>
 
-        {project.media && project.media.length > 0 && (
-          <div>
-            <h4 className="font-mono text-[11px] tracking-[0.25em] font-bold text-text-subtle mb-3">
-              EXHIBITS
-            </h4>
-            <ul className="space-y-2.5">
-              {project.media.map((m, i) => (
-                <li
-                  key={i}
-                  className="border border-border-subtle rounded-2xl p-4 bg-surface-base"
-                >
-                  <p className="font-mono text-[10px] tracking-[0.2em] text-accent font-bold mb-1">
-                    {m.type.toUpperCase()}
-                  </p>
-                  <p className="font-bold text-sm text-ink">{m.label}</p>
-                  <p className="text-[13px] text-text-subtle mt-0.5">{m.description}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <div className="mt-6 border-t border-hairline pt-4">
+          <StackList stack={project.stack} />
+        </div>
       </div>
     </div>
   );
 }
 
-/* ---------------- Work grid + modal ---------------- */
-export function WorkSection({
-  projects,
-  metrics,
-}: {
-  projects: Project[];
-  metrics: Record<string, string>;
-}) {
+export function WorkSection({ projects }: { projects: Project[] }) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const open = projects.find((p) => p.id === openId) ?? null;
+  const open = projects.find((project) => project.id === openId) ?? null;
 
   return (
     <>
-      <div className="space-y-5">
-        {projects.map((p, i) => (
-          <Reveal key={p.id} delay={Math.min(i, 4) * 70}>
-            <article
-              onClick={() => setOpenId(p.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setOpenId(p.id);
-                }
-              }}
-              role="button"
-              tabIndex={0}
+      <div>
+        {projects.map((project, index) => (
+          <Reveal key={project.id} delay={Math.min(index, 4) * 60}>
+            <button
+              type="button"
+              onClick={() => setOpenId(project.id)}
               aria-haspopup="dialog"
-              className="cursor-pointer border-2 border-border-strong rounded-3xl bg-card p-5 md:p-7 shadow-subtle hover:shadow-card-hover hover:-translate-y-0.5 transition-all"
+              className="group w-full border-t border-hairline py-7 text-left transition-colors hover:bg-sand/70"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
-                <div>
-                  <p className="font-mono text-[10px] tracking-[0.2em] text-sea font-bold mb-1.5">
-                    {p.category}
-                  </p>
-                  <h3 className="font-display text-xl md:text-2xl text-ink">
-                    {p.title}
-                  </h3>
-                </div>
-                {metrics[p.id] && (
-                  <span className="font-mono text-[11px] font-bold bg-ink text-surface-base px-3 py-1.5 rounded-full whitespace-nowrap badge-retro">
-                    {metrics[p.id]}
+              <span className="grid grid-cols-12 items-baseline gap-x-4 gap-y-2">
+                <span className="col-span-2 font-mono text-sm text-sage md:col-span-1">
+                  {project.index}
+                </span>
+                <span className="col-span-10 md:col-span-7">
+                  <span className="block font-display text-2xl text-ink decoration-ochre decoration-1 underline-offset-[6px] group-hover:underline md:text-3xl">
+                    {project.title}
                   </span>
-                )}
-              </div>
-              <p className="text-text leading-relaxed mb-4">{p.result}</p>
-              <div className="flex flex-wrap gap-1.5">
-                {p.stack.map((s) => (
-                  <span
-                    key={s}
-                    className="text-[11px] font-bold text-text-subtle bg-surface-muted border border-border-subtle px-2.5 py-1 rounded-full"
-                  >
-                    {s}
+                  <span className="mt-1.5 block max-w-xl text-sm leading-relaxed text-ink-soft">
+                    {project.summary}
                   </span>
-                ))}
-              </div>
-              <p className="mt-4 text-[13px] font-bold text-accent">
-                View case study <span aria-hidden="true">\u2192</span>
-              </p>
-            </article>
+                </span>
+                <span className="col-span-10 col-start-3 font-mono text-[11px] tracking-[0.14em] text-muted uppercase md:col-span-4 md:col-start-9 md:text-right">
+                  {project.category}
+                  <span className="ml-3 text-ink group-hover:text-ochre" aria-hidden="true">
+                    →
+                  </span>
+                </span>
+              </span>
+            </button>
           </Reveal>
         ))}
+        <div className="border-t border-hairline" />
       </div>
-      {open && (
-        <ProjectModal
-          project={open}
-          metric={metrics[open.id]}
-          onClose={() => setOpenId(null)}
-        />
-      )}
+      {open && <ProjectModal project={open} onClose={() => setOpenId(null)} />}
     </>
   );
 }
+
+export { Beats, StackList };
